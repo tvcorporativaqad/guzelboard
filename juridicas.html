@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="refresh" content="1800">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .tela {
+      width: 100vw;
+      height: 100vh;
+      padding: 24px 40px 36px 40px;
+      background-color: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo-escritorio {
+      width: auto;
+      height: auto;
+      max-width: 88%;
+      max-height: calc(100vh - 295px);
+      object-fit: contain;
+    }
+    .area-noticias {
+      width: 100%;
+      min-height: 195px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .noticias-zoom {
+      width: 100%;
+      transform: scaleY(1.22);
+      transform-origin: center bottom;
+    }
+    .barra-noticias {
+      width: 100%;
+      background: linear-gradient(90deg, #1c1f24 0%, #2c3038 50%, #1c1f24 100%);
+      border: 1px solid #4b525e;
+      border-radius: 10px;
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      color: #f3f4f6;
+    }
+    .titulo-bloco {
+      display: flex;
+      flex-direction: column;
+      min-width: 235px;
+      border-right: 1px solid rgba(209, 213, 219, 0.25);
+      padding-right: 22px;
+      flex-shrink: 0;
+    }
+    .titulo-bloco strong {
+      font-size: 16px;
+      letter-spacing: 0.8px;
+      color: #f9fafb;
+    }
+    .titulo-bloco span {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+    .conteudo-manchete {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+    .manchete-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+    .manchete-titulo {
+      font-size: 28px;
+      font-weight: bold;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="tela">
+    <img src="logo.png" alt="Logo do escritório" class="logo-escritorio">
+    <div class="area-noticias">
+      <div class="noticias-zoom">
+        <div class="barra-noticias">
+          <div class="titulo-bloco">
+            <strong>QAD - NOTÍCIAS JURÍDICAS</strong>
+            <span id="status-noticias">Carregando...</span>
+          </div>
+          <div class="conteudo-manchete">
+            <div class="manchete-topo">
+              <span id="fonte-noticia">Portal Jurídico</span>
+              <span id="contador-noticia">-- / --</span>
+            </div>
+            <div class="manchete-titulo" id="titulo-noticia">
+              Buscando últimas notícias jurídicas...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fontes = [
+      { nome: 'STJ', url: 'https://res.stj.jus.br/hrestp-c-portalp/RSS.xml' },
+      { nome: 'Migalhas', url: 'https://www.migalhas.com.br/rss/rss.xml' },
+      { nome: 'ConJur', url: 'https://conjur.com.br/feed/' },
+      { nome: 'CNJ', url: 'https://www.cnj.jus.br/feed/' },
+      { nome: 'STF', url: 'https://portal.stf.jus.br/portal/rss/listarNoticiastfdia.asp' }
+    ];
+
+    let noticias = [];
+    let indiceAtual = 0;
+    let timerRotacao = null;
+
+    function limparTexto(texto) {
+      const temp = document.createElement('div');
+      temp.innerHTML = texto || '';
+      return (temp.textContent || temp.innerText || '').trim();
+    }
+
+    function exibirNoticia() {
+      const fonteEl = document.getElementById('fonte-noticia');
+      const tituloEl = document.getElementById('titulo-noticia');
+      const contadorEl = document.getElementById('contador-noticia');
+
+      if (!noticias.length) return;
+
+      const item = noticias[indiceAtual];
+      fonteEl.textContent = `${item.fonte} • Portal Jurídico`;
+      tituloEl.textContent = item.title;
+      contadorEl.textContent = `${indiceAtual + 1} de ${noticias.length}`;
+
+      indiceAtual = (indiceAtual + 1) % noticias.length;
+    }
+
+    async function buscarFonte(fonte) {
+      const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(fonte.url)}`;
+      const resp = await fetch(apiUrl);
+      if (!resp.ok) throw new Error(`Falha em ${fonte.nome}`);
+      const data = await resp.json();
+      if (!data.items || !data.items.length) return [];
+
+      return data.items
+        .map(n => ({ fonte: fonte.nome, title: limparTexto(n.title) }))
+        .filter(n => n.title.length > 0)
+        .slice(0, 4);
+    }
+
+    async function carregarNoticias() {
+      const statusEl = document.getElementById('status-noticias');
+      const tituloEl = document.getElementById('titulo-noticia');
+
+      const resultados = await Promise.allSettled(fontes.map(buscarFonte));
+      const listas = resultados
+        .filter(r => r.status === 'fulfilled' && Array.isArray(r.value) && r.value.length > 0)
+        .map(r => r.value);
+
+      const combinadas = [];
+      const maxLinhas = Math.max(0, ...listas.map(l => l.length));
+      for (let i = 0; i < maxLinhas; i++) {
+        for (const lista of listas) {
+          if (lista[i]) combinadas.push(lista[i]);
+        }
+      }
+
+      if (!combinadas.length) {
+        statusEl.textContent = 'Indisponível no momento';
+        tituloEl.textContent = 'Não foi possível carregar as notícias jurídicas agora.';
+        return;
+      }
+
+      noticias = combinadas.slice(0, 15);
+      indiceAtual = 0;
+      exibirNoticia();
+
+      if (timerRotacao) clearInterval(timerRotacao);
+      timerRotacao = setInterval(exibirNoticia, 8000);
+
+      const ativas = listas.map(l => l[0].fonte).join(', ');
+      const agora = new Date();
+      statusEl.textContent = `${ativas} • ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    carregarNoticias();
+    setInterval(carregarNoticias, 900000);
+  </script>
+</body>
+</html>
