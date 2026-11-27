@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="refresh" content="1800"> <!-- Atualiza o clima a cada 30 min -->
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      overflow: hidden;
+    }
+    .tela {
+      width: 100vw;
+      height: 100vh;
+      padding: 24px 40px 36px 40px;
+      background-color: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo-escritorio {
+      width: auto;
+      height: auto;
+      max-width: 88%;
+      max-height: calc(100vh - 285px);
+      object-fit: contain;
+    }
+    .area-clima {
+      width: 100%;
+      min-height: 185px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .clima-zoom {
+      width: 100%;
+      transform: scaleY(1.35);
+      transform-origin: center bottom;
+    }
+    .weatherwidget-io {
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="tela">
+    <img src="logo.png" alt="Logo do escritório" class="logo-escritorio">
+    <div class="area-clima">
+      <div class="clima-zoom">
+        <a class="weatherwidget-io" href="https://forecast7.com/pt/n19d68n51d19/paranaiba/" data-label_1="PARANAÍBA" data-label_2="PREVISÃO DO TEMPO" data-theme="marine">PARANAÍBA PREVISÃO DO TEMPO</a>
+      </div>
+    </div>
+  </div>
+  <script>
+  !function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0];if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src='https://weatherwidget.io/js/widget.min.js';fjs.parentNode.insertBefore(js,fjs);}}(document,'script','weatherwidget-io-js');
+  </script>
+</body>
+</html>
